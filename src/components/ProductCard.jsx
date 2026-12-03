@@ -38,7 +38,7 @@ function ProductCard({ producto, onAddToCart, onSelectProduct }) {
           <button
             className="add-button"
             type="button"
-            onClick={() => onAddToCart(producto.id)}
+            onClick={() => onAddToCart(producto)}
             disabled={agotado}
           >
             Añadir al carrito

@@ -1,13 +1,90 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Navbar from './components/Navbar.jsx'
 import ProductGrid from './components/ProductGrid.jsx'
+import CartDrawer from './components/CartDrawer.jsx'
 import initialProducts from './data/products.js'
 import './App.css'
 
+const couponDiscounts = new Map([
+  ['DESCUENTO10', 10],
+  ['PROMO20', 20],
+])
+
+function getStoredCart() {
+  try {
+    const storedCart = JSON.parse(localStorage.getItem('tienda_carrito') || '[]')
+
+    if (!Array.isArray(storedCart)) return []
+
+    const quantities = new Map()
+    storedCart.forEach((item) => {
+      const product = initialProducts.find((candidate) => candidate.id === item.id)
+      const quantity = Number(item.cantidad)
+
+      if (product && Number.isInteger(quantity) && quantity > 0) {
+        quantities.set(
+          product.id,
+          Math.min(product.stock, (quantities.get(product.id) || 0) + quantity),
+        )
+      }
+    })
+
+    return initialProducts
+      .filter((product) => quantities.has(product.id))
+      .map((product) => ({ ...product, cantidad: quantities.get(product.id) }))
+  } catch (error) {
+    console.error('No se pudo recuperar el carrito guardado.', error)
+    return []
+  }
+}
+
+function getStoredCoupon() {
+  try {
+    const code = localStorage.getItem('tienda_cupon')
+    const discount = couponDiscounts.get(code)
+
+    return discount ? { codigo: code, descuento: discount } : null
+  } catch (error) {
+    console.error('No se pudo recuperar el cupón guardado.', error)
+    return null
+  }
+}
+
 function App() {
-  const [productos, setProductos] = useState(initialProducts)
-  const [carrito, setCarrito] = useState([])
+  const [carrito, setCarrito] = useState(getStoredCart)
+  const [productos, setProductos] = useState(() => {
+    const reservedQuantities = new Map(
+      carrito.map((item) => [item.id, item.cantidad]),
+    )
+
+    return initialProducts.map((producto) => ({
+      ...producto,
+      stock: producto.stock - (reservedQuantities.get(producto.id) || 0),
+    }))
+  })
+  const [cuponAplicado, setCuponAplicado] = useState(getStoredCoupon)
   const [categoriaActiva, setCategoriaActiva] = useState('Todas')
+  const [carritoAbierto, setCarritoAbierto] = useState(false)
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('tienda_carrito', JSON.stringify(carrito))
+    } catch (error) {
+      console.error('No se pudo guardar el carrito.', error)
+    }
+  }, [carrito])
+
+  useEffect(() => {
+    try {
+      if (cuponAplicado) {
+        localStorage.setItem('tienda_cupon', cuponAplicado.codigo)
+      } else {
+        localStorage.removeItem('tienda_cupon')
+      }
+    } catch (error) {
+      console.error('No se pudo guardar el cupón.', error)
+    }
+  }, [cuponAplicado])
 
   const categorias = [...new Set(productos.map((producto) => producto.categoria))]
   const articulosEnCarrito = carrito.reduce(
@@ -15,27 +92,80 @@ function App() {
     0,
   )
 
-  function handleAddToCart(productoId) {
-    const producto = productos.find((item) => item.id === productoId)
+  function agregarAlCarrito(producto) {
+    const productoDisponible = productos.find((item) => item.id === producto.id)
 
-    if (!producto || producto.stock === 0) return
+    if (!productoDisponible || productoDisponible.stock <= 0) return
 
     setProductos((productosActuales) =>
       productosActuales.map((item) =>
-        item.id === productoId ? { ...item, stock: item.stock - 1 } : item,
+        item.id === producto.id ? { ...item, stock: item.stock - 1 } : item,
       ),
     )
     setCarrito((carritoActual) => {
-      const productoEnCarrito = carritoActual.find((item) => item.id === productoId)
+      const productoEnCarrito = carritoActual.find((item) => item.id === producto.id)
 
       if (productoEnCarrito) {
         return carritoActual.map((item) =>
-          item.id === productoId ? { ...item, cantidad: item.cantidad + 1 } : item,
+          item.id === producto.id ? { ...item, cantidad: item.cantidad + 1 } : item,
         )
       }
 
-      return [...carritoActual, { ...producto, cantidad: 1 }]
+      return [...carritoActual, { ...productoDisponible, cantidad: 1 }]
     })
+  }
+
+  function cambiarCantidad(productoId, delta) {
+    if (delta !== 1 && delta !== -1) return
+
+    const producto = productos.find((item) => item.id === productoId)
+    const productoEnCarrito = carrito.find((item) => item.id === productoId)
+
+    if (!producto || !productoEnCarrito) return
+    if (delta === 1 && producto.stock <= 0) return
+
+    setProductos((productosActuales) =>
+      productosActuales.map((item) =>
+        item.id === productoId ? { ...item, stock: item.stock - delta } : item,
+      ),
+    )
+    setCarrito((carritoActual) =>
+      carritoActual.flatMap((item) => {
+        if (item.id !== productoId) return [item]
+        const cantidad = item.cantidad + delta
+        return cantidad > 0 ? [{ ...item, cantidad }] : []
+      }),
+    )
+  }
+
+  function eliminarDelCarrito(productoId) {
+    const productoEnCarrito = carrito.find((item) => item.id === productoId)
+    if (!productoEnCarrito) return
+
+    setProductos((productosActuales) =>
+      productosActuales.map((item) =>
+        item.id === productoId
+          ? { ...item, stock: item.stock + productoEnCarrito.cantidad }
+          : item,
+      ),
+    )
+    setCarrito((carritoActual) =>
+      carritoActual.filter((item) => item.id !== productoId),
+    )
+  }
+
+  function aplicarCupon(codigo) {
+    const normalizedCode = codigo.trim().toUpperCase()
+    const descuento = couponDiscounts.get(normalizedCode)
+
+    if (!descuento) return false
+
+    setCuponAplicado({ codigo: normalizedCode, descuento })
+    return true
+  }
+
+  function quitarCupon() {
+    setCuponAplicado(null)
   }
 
   function handleSelectProduct(producto) {
@@ -54,6 +184,7 @@ function App() {
         categoriaActiva={categoriaActiva}
         onChangeCategory={setCategoriaActiva}
         cartCount={articulosEnCarrito}
+        onOpenCart={() => setCarritoAbierto(true)}
       />
 
       <main className="store-content">
@@ -78,11 +209,23 @@ function App() {
           </div>
           <ProductGrid
             productos={productosFiltrados}
-            onAddToCart={handleAddToCart}
+            onAddToCart={agregarAlCarrito}
             onSelectProduct={handleSelectProduct}
           />
         </section>
       </main>
+      <CartDrawer
+        isOpen={carritoAbierto}
+        onClose={() => setCarritoAbierto(false)}
+        carrito={carrito}
+        productos={productos}
+        cuponAplicado={cuponAplicado}
+        onChangeQuantity={cambiarCantidad}
+        onRemoveProduct={eliminarDelCarrito}
+        onApplyCoupon={aplicarCupon}
+        onRemoveCoupon={quitarCupon}
+        onOpenCheckout={() => console.log('Abrir checkout')}
+      />
     </div>
   )
 }

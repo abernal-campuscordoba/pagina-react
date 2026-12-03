@@ -1,6 +1,6 @@
 import './Navbar.css'
 
-function Navbar({ categorias, categoriaActiva, onChangeCategory, cartCount }) {
+function Navbar({ categorias, categoriaActiva, onChangeCategory, cartCount, onOpenCart }) {
   return (
     <header className="site-header">
       <div className="navbar">
@@ -33,7 +33,12 @@ function Navbar({ categorias, categoriaActiva, onChangeCategory, cartCount }) {
           ))}
         </nav>
 
-        <button className="cart-button" type="button" aria-label={`Carrito, ${cartCount} artículos`}>
+        <button
+          className="cart-button"
+          type="button"
+          aria-label={`Carrito, ${cartCount} artículos`}
+          onClick={onOpenCart}
+        >
           <svg
             aria-hidden="true"
             viewBox="0 0 24 24"
