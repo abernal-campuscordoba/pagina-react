@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import Navbar from './components/Navbar.jsx'
 import ProductGrid from './components/ProductGrid.jsx'
 import CartDrawer from './components/CartDrawer.jsx'
+import ProductModal from './components/ProductModal.jsx'
+import CheckoutModal from './components/CheckoutModal.jsx'
 import initialProducts from './data/products.js'
 import './App.css'
 
@@ -65,6 +67,8 @@ function App() {
   const [cuponAplicado, setCuponAplicado] = useState(getStoredCoupon)
   const [categoriaActiva, setCategoriaActiva] = useState('Todas')
   const [carritoAbierto, setCarritoAbierto] = useState(false)
+  const [productoSeleccionado, setProductoSeleccionado] = useState(null)
+  const [checkoutAbierto, setCheckoutAbierto] = useState(false)
 
   useEffect(() => {
     try {
@@ -169,9 +173,24 @@ function App() {
   }
 
   function handleSelectProduct(producto) {
-    console.log('Producto seleccionado:', producto)
+    setProductoSeleccionado(producto.id)
   }
 
+  function completarCompra() {
+    setCarrito([])
+    setCuponAplicado(null)
+
+    try {
+      localStorage.removeItem('tienda_carrito')
+      localStorage.removeItem('tienda_cupon')
+    } catch (error) {
+      console.error('No se pudo limpiar la compra guardada.', error)
+    }
+  }
+
+  const productoDelModal = productos.find(
+    (producto) => producto.id === productoSeleccionado,
+  )
   const productosFiltrados =
     categoriaActiva === 'Todas'
       ? productos
@@ -224,8 +243,25 @@ function App() {
         onRemoveProduct={eliminarDelCarrito}
         onApplyCoupon={aplicarCupon}
         onRemoveCoupon={quitarCupon}
-        onOpenCheckout={() => console.log('Abrir checkout')}
+        onOpenCheckout={() => {
+          setCarritoAbierto(false)
+          setCheckoutAbierto(true)
+        }}
       />
+      <ProductModal
+        producto={productoDelModal}
+        onClose={() => setProductoSeleccionado(null)}
+        onAddToCart={agregarAlCarrito}
+      />
+      {checkoutAbierto && (
+        <CheckoutModal
+          isOpen={checkoutAbierto}
+          onClose={() => setCheckoutAbierto(false)}
+          carrito={carrito}
+          cuponAplicado={cuponAplicado}
+          onCompletePurchase={completarCompra}
+        />
+      )}
     </div>
   )
 }
