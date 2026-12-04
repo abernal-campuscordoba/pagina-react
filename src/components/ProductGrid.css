@@ -5,6 +5,10 @@
 }
 
 .empty-catalog {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
   padding: 48px 20px;
   border: 1px dashed var(--color-border);
   border-radius: 12px;
@@ -12,6 +16,7 @@
   text-align: center;
 }
 
+<<<<<<< HEAD
 .pagination {
   display: flex;
   flex-wrap: wrap;
@@ -42,6 +47,23 @@
 .pagination button:disabled {
   color: #a4aaa5;
   cursor: not-allowed;
+=======
+.empty-catalog p {
+  margin: 0;
+}
+
+.empty-catalog button {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 6px;
+  color: #fff;
+  background: var(--color-accent);
+  cursor: pointer;
+}
+
+.empty-catalog button:hover {
+  background: var(--color-accent-dark);
+>>>>>>> 4265be3814e2ea42fd433bd8317d0756623de61b
 }
 
 @media (max-width: 1020px) {

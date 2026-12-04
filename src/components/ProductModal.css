@@ -61,13 +61,27 @@
   font-weight: 600;
 }
 
-.product-modal-content h2 {
+.product-modal-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
   margin: 18px 0 8px;
+}
+
+.product-modal-title-row h2 {
+  min-width: 0;
+  flex: 1;
+  margin: 0;
   color: var(--color-ink);
   font-family: var(--font-display);
   font-size: clamp(1.7rem, 4vw, 2.3rem);
   font-weight: 400;
   line-height: 1.15;
+}
+
+.product-modal-favorite {
+  margin-top: 2px;
 }
 
 .product-modal-price {
@@ -117,6 +131,18 @@
   background: #e8e9e6;
   color: #929a94;
   cursor: not-allowed;
+}
+
+.product-modal-add.is-out-of-stock {
+  border-color: #e8e9e6;
+  background: #e8e9e6;
+  color: #777f79;
+  cursor: pointer;
+}
+
+.product-modal-add.is-out-of-stock:hover {
+  border-color: #d9ddd9;
+  background: #d9ddd9;
 }
 
 @media (max-width: 620px) {
