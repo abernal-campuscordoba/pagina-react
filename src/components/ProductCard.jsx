@@ -1,11 +1,18 @@
 import './ProductCard.css'
+import './FavoriteButton.css'
 
 const currencyFormatter = new Intl.NumberFormat('es-ES', {
   style: 'currency',
   currency: 'EUR',
 })
 
-function ProductCard({ producto, onAddToCart, onSelectProduct }) {
+function ProductCard({
+  producto,
+  esFavorito,
+  onAddToCart,
+  onSelectProduct,
+  onToggleFavorite,
+}) {
   const agotado = producto.stock === 0
 
   return (
@@ -18,6 +25,18 @@ function ProductCard({ producto, onAddToCart, onSelectProduct }) {
           loading="lazy"
         />
         <span className="product-category">{producto.categoria}</span>
+        <button
+          className={`favorite-button product-card-favorite ${esFavorito ? 'is-active' : ''}`}
+          type="button"
+          aria-label={`${esFavorito ? 'Quitar' : 'Añadir'} ${producto.nombre} ${esFavorito ? 'de' : 'a'} favoritos`}
+          aria-pressed={esFavorito}
+          onClick={(event) => {
+            event.stopPropagation()
+            onToggleFavorite(producto.id)
+          }}
+        >
+          {esFavorito ? '♥' : '♡'}
+        </button>
       </div>
       <div className="product-info">
         <div className="product-title-row">

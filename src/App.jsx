@@ -53,8 +53,28 @@ function getStoredCoupon() {
   }
 }
 
+function getStoredFavorites() {
+  try {
+    const storedFavorites = JSON.parse(
+      localStorage.getItem('tienda_favoritos') || '[]',
+    )
+
+    if (!Array.isArray(storedFavorites)) return []
+
+    return [...new Set(
+      storedFavorites.filter((id) =>
+        initialProducts.some((producto) => producto.id === id),
+      ),
+    )]
+  } catch (error) {
+    console.error('No se pudieron recuperar los favoritos guardados.', error)
+    return []
+  }
+}
+
 function App() {
   const [carrito, setCarrito] = useState(getStoredCart)
+  const [favoritos, setFavoritos] = useState(getStoredFavorites)
   const [toasts, setToasts] = useState([])
   const toastTimeouts = useRef(new Map())
   const [productos, setProductos] = useState(() => {
@@ -102,6 +122,14 @@ function App() {
       console.error('No se pudo guardar el cupón.', error)
     }
   }, [cuponAplicado])
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('tienda_favoritos', JSON.stringify(favoritos))
+    } catch (error) {
+      console.error('No se pudieron guardar los favoritos.', error)
+    }
+  }, [favoritos])
 
   const categorias = [...new Set(productos.map((producto) => producto.categoria))]
   const articulosEnCarrito = carrito.reduce(
@@ -212,6 +240,14 @@ function App() {
     mostrarToast('Cupón aplicado correctamente')
   }
 
+  function toggleFavorito(productoId) {
+    setFavoritos((favoritosActuales) =>
+      favoritosActuales.includes(productoId)
+        ? favoritosActuales.filter((id) => id !== productoId)
+        : [...favoritosActuales, productoId],
+    )
+  }
+
   function handleSelectProduct(producto) {
     setProductoSeleccionado(producto.id)
   }
@@ -236,7 +272,10 @@ function App() {
   const productosFiltrados = productos
     .filter((producto) => {
       const coincideCategoria =
-        categoriaActiva === 'Todas' || producto.categoria === categoriaActiva
+        categoriaActiva === 'Todas' ||
+        (categoriaActiva === 'Favoritos'
+          ? favoritos.includes(producto.id)
+          : producto.categoria === categoriaActiva)
       const coincideBusqueda =
         !terminoBusqueda ||
         `${producto.nombre} ${producto.descripcion}`
@@ -260,6 +299,7 @@ function App() {
         categorias={categorias}
         categoriaActiva={categoriaActiva}
         onChangeCategory={setCategoriaActiva}
+        favoriteCount={favoritos.length}
         cartCount={articulosEnCarrito}
         onOpenCart={() => setCarritoAbierto(true)}
       />
@@ -319,8 +359,11 @@ function App() {
           </div>
           <ProductGrid
             productos={productosFiltrados}
+            favoritos={favoritos}
+            categoriaActiva={categoriaActiva}
             onAddToCart={agregarAlCarrito}
             onSelectProduct={handleSelectProduct}
+            onToggleFavorite={toggleFavorito}
             onClearFilters={() => {
               setBusqueda('')
               setCategoriaActiva('Todas')
@@ -346,6 +389,8 @@ function App() {
         producto={productoDelModal}
         onClose={() => setProductoSeleccionado(null)}
         onAddToCart={agregarAlCarrito}
+        favoritos={favoritos}
+        onToggleFavorite={toggleFavorito}
       />
       {checkoutAbierto && (
         <CheckoutModal

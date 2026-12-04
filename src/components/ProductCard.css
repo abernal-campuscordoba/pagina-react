@@ -47,6 +47,14 @@
   letter-spacing: 0.02em;
 }
 
+.product-card-favorite {
+  position: absolute;
+  z-index: 1;
+  top: 12px;
+  right: 12px;
+  background: rgb(255 255 255 / 92%);
+}
+
 .product-info {
   padding: 17px 17px 16px;
 }

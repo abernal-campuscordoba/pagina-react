@@ -1,0 +1,32 @@
+.favorite-button {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  color: #78827c;
+  background: var(--color-surface);
+  cursor: pointer;
+  font-size: 1.35rem;
+  line-height: 1;
+  transition:
+    border-color 160ms ease,
+    color 160ms ease,
+    background-color 160ms ease,
+    transform 160ms ease;
+}
+
+.favorite-button:hover {
+  border-color: #eaa5a5;
+  color: #dc6268;
+  transform: scale(1.05);
+}
+
+.favorite-button.is-active {
+  border-color: #f0c2c3;
+  color: #dc6268;
+  background: #fff0f0;
+}

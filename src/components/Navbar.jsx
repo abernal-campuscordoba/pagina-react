@@ -1,6 +1,13 @@
 import './Navbar.css'
 
-function Navbar({ categorias, categoriaActiva, onChangeCategory, cartCount, onOpenCart }) {
+function Navbar({
+  categorias,
+  categoriaActiva,
+  onChangeCategory,
+  favoriteCount,
+  cartCount,
+  onOpenCart,
+}) {
   return (
     <header className="site-header">
       <div className="navbar">
@@ -31,6 +38,14 @@ function Navbar({ categorias, categoriaActiva, onChangeCategory, cartCount, onOp
               {categoria}
             </button>
           ))}
+          <button
+            className={`category-link ${categoriaActiva === 'Favoritos' ? 'is-active' : ''}`}
+            type="button"
+            onClick={() => onChangeCategory('Favoritos')}
+            aria-pressed={categoriaActiva === 'Favoritos'}
+          >
+            Favoritos ({favoriteCount})
+          </button>
         </nav>
 
         <button
