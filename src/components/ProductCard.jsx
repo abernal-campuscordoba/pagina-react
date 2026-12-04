@@ -36,12 +36,11 @@ function ProductCard({ producto, onAddToCart, onSelectProduct }) {
             Ver detalles
           </button>
           <button
-            className="add-button"
+            className={`add-button ${agotado ? 'is-out-of-stock' : ''}`}
             type="button"
             onClick={() => onAddToCart(producto)}
-            disabled={agotado}
           >
-            Añadir al carrito
+            {agotado ? 'Agotado' : 'Añadir al carrito'}
           </button>
         </div>
       </div>

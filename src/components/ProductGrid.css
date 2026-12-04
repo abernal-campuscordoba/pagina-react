@@ -5,11 +5,32 @@
 }
 
 .empty-catalog {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
   padding: 48px 20px;
   border: 1px dashed var(--color-border);
   border-radius: 12px;
   color: var(--color-muted);
   text-align: center;
+}
+
+.empty-catalog p {
+  margin: 0;
+}
+
+.empty-catalog button {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 6px;
+  color: #fff;
+  background: var(--color-accent);
+  cursor: pointer;
+}
+
+.empty-catalog button:hover {
+  background: var(--color-accent-dark);
 }
 
 @media (max-width: 1020px) {

@@ -10,7 +10,6 @@ function CartDrawer({
   isOpen,
   onClose,
   carrito,
-  productos,
   cuponAplicado,
   onChangeQuantity,
   onRemoveProduct,
@@ -93,53 +92,47 @@ function CartDrawer({
         ) : (
           <>
             <div className="cart-items">
-              {carrito.map((item) => {
-                const stockDisponible =
-                  productos.find((producto) => producto.id === item.id)?.stock || 0
-
-                return (
-                  <article className="cart-item" key={item.id}>
-                    <img className="cart-item-image" src={item.imagen} alt="" />
-                    <div className="cart-item-details">
-                      <div className="cart-item-heading">
-                        <h3>{item.nombre}</h3>
+              {carrito.map((item) => (
+                <article className="cart-item" key={item.id}>
+                  <img className="cart-item-image" src={item.imagen} alt="" />
+                  <div className="cart-item-details">
+                    <div className="cart-item-heading">
+                      <h3>{item.nombre}</h3>
+                      <button
+                        className="cart-item-remove"
+                        type="button"
+                        onClick={() => onRemoveProduct(item.id)}
+                        aria-label={`Eliminar ${item.nombre} del carrito`}
+                      >
+                        Eliminar
+                      </button>
+                    </div>
+                    <p className="cart-item-price">
+                      {currencyFormatter.format(item.precio)} / unidad
+                    </p>
+                    <div className="cart-item-footer">
+                      <div className="quantity-control" aria-label={`Cantidad de ${item.nombre}`}>
                         <button
-                          className="cart-item-remove"
                           type="button"
-                          onClick={() => onRemoveProduct(item.id)}
-                          aria-label={`Eliminar ${item.nombre} del carrito`}
+                          onClick={() => onChangeQuantity(item.id, -1)}
+                          aria-label={`Quitar una unidad de ${item.nombre}`}
                         >
-                          Eliminar
+                          −
+                        </button>
+                        <span>{item.cantidad}</span>
+                        <button
+                          type="button"
+                          onClick={() => onChangeQuantity(item.id, 1)}
+                          aria-label={`Añadir una unidad de ${item.nombre}`}
+                        >
+                          +
                         </button>
                       </div>
-                      <p className="cart-item-price">
-                        {currencyFormatter.format(item.precio)} / unidad
-                      </p>
-                      <div className="cart-item-footer">
-                        <div className="quantity-control" aria-label={`Cantidad de ${item.nombre}`}>
-                          <button
-                            type="button"
-                            onClick={() => onChangeQuantity(item.id, -1)}
-                            aria-label={`Quitar una unidad de ${item.nombre}`}
-                          >
-                            −
-                          </button>
-                          <span>{item.cantidad}</span>
-                          <button
-                            type="button"
-                            onClick={() => onChangeQuantity(item.id, 1)}
-                            disabled={stockDisponible <= 0}
-                            aria-label={`Añadir una unidad de ${item.nombre}`}
-                          >
-                            +
-                          </button>
-                        </div>
-                        <strong>{currencyFormatter.format(item.precio * item.cantidad)}</strong>
-                      </div>
+                      <strong>{currencyFormatter.format(item.precio * item.cantidad)}</strong>
                     </div>
-                  </article>
-                )
-              })}
+                  </div>
+                </article>
+              ))}
             </div>
 
             <div className="cart-summary">

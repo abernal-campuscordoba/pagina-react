@@ -119,6 +119,18 @@
   cursor: not-allowed;
 }
 
+.product-modal-add.is-out-of-stock {
+  border-color: #e8e9e6;
+  background: #e8e9e6;
+  color: #777f79;
+  cursor: pointer;
+}
+
+.product-modal-add.is-out-of-stock:hover {
+  border-color: #d9ddd9;
+  background: #d9ddd9;
+}
+
 @media (max-width: 620px) {
   .product-modal-layer {
     padding: 16px;

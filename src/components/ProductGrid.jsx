@@ -1,9 +1,16 @@
 import ProductCard from './ProductCard.jsx'
 import './ProductGrid.css'
 
-function ProductGrid({ productos, onAddToCart, onSelectProduct }) {
+function ProductGrid({ productos, onAddToCart, onSelectProduct, onClearFilters }) {
   if (productos.length === 0) {
-    return <p className="empty-catalog">No hay productos en esta categoría.</p>
+    return (
+      <div className="empty-catalog">
+        <p>No encontramos productos con esos filtros.</p>
+        <button type="button" onClick={onClearFilters}>
+          Limpiar filtros
+        </button>
+      </div>
+    )
   }
 
   return (

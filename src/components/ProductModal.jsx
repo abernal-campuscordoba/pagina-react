@@ -53,12 +53,11 @@ function ProductModal({ producto, onClose, onAddToCart }) {
             {agotado ? 'Agotado' : `Stock disponible: ${producto.stock} unidades`}
           </p>
           <button
-            className="product-modal-add"
+            className={`product-modal-add ${agotado ? 'is-out-of-stock' : ''}`}
             type="button"
             onClick={() => onAddToCart(producto)}
-            disabled={agotado}
           >
-            Añadir al carrito
+            {agotado ? 'Agotado' : 'Añadir al carrito'}
           </button>
         </div>
       </section>

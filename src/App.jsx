@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Navbar from './components/Navbar.jsx'
 import ProductGrid from './components/ProductGrid.jsx'
 import CartDrawer from './components/CartDrawer.jsx'
 import ProductModal from './components/ProductModal.jsx'
 import CheckoutModal from './components/CheckoutModal.jsx'
+import ToastContainer from './components/ToastContainer.jsx'
 import initialProducts from './data/products.js'
 import './App.css'
 
@@ -54,6 +55,8 @@ function getStoredCoupon() {
 
 function App() {
   const [carrito, setCarrito] = useState(getStoredCart)
+  const [toasts, setToasts] = useState([])
+  const toastTimeouts = useRef(new Map())
   const [productos, setProductos] = useState(() => {
     const reservedQuantities = new Map(
       carrito.map((item) => [item.id, item.cantidad]),
@@ -66,9 +69,19 @@ function App() {
   })
   const [cuponAplicado, setCuponAplicado] = useState(getStoredCoupon)
   const [categoriaActiva, setCategoriaActiva] = useState('Todas')
+  const [busqueda, setBusqueda] = useState('')
+  const [orden, setOrden] = useState('defecto')
   const [carritoAbierto, setCarritoAbierto] = useState(false)
   const [productoSeleccionado, setProductoSeleccionado] = useState(null)
   const [checkoutAbierto, setCheckoutAbierto] = useState(false)
+
+  useEffect(
+    () => () => {
+      toastTimeouts.current.forEach((timeoutId) => clearTimeout(timeoutId))
+      toastTimeouts.current.clear()
+    },
+    [],
+  )
 
   useEffect(() => {
     try {
@@ -96,10 +109,30 @@ function App() {
     0,
   )
 
+  function cerrarToast(id) {
+    const timeoutId = toastTimeouts.current.get(id)
+    if (timeoutId !== undefined) clearTimeout(timeoutId)
+    toastTimeouts.current.delete(id)
+    setToasts((toastsActuales) => toastsActuales.filter((toast) => toast.id !== id))
+  }
+
+  function mostrarToast(mensaje, tipo = 'success') {
+    const id = Date.now() + Math.random()
+    setToasts((toastsActuales) => [...toastsActuales, { id, mensaje, tipo }])
+    toastTimeouts.current.set(
+      id,
+      setTimeout(() => cerrarToast(id), 3000),
+    )
+  }
+
   function agregarAlCarrito(producto) {
     const productoDisponible = productos.find((item) => item.id === producto.id)
 
-    if (!productoDisponible || productoDisponible.stock <= 0) return
+    if (!productoDisponible) return
+    if (productoDisponible.stock <= 0) {
+      mostrarToast('Has alcanzado el stock máximo disponible', 'warning')
+      return
+    }
 
     setProductos((productosActuales) =>
       productosActuales.map((item) =>
@@ -117,6 +150,7 @@ function App() {
 
       return [...carritoActual, { ...productoDisponible, cantidad: 1 }]
     })
+    mostrarToast('✓ Producto añadido al carrito')
   }
 
   function cambiarCantidad(productoId, delta) {
@@ -126,7 +160,10 @@ function App() {
     const productoEnCarrito = carrito.find((item) => item.id === productoId)
 
     if (!producto || !productoEnCarrito) return
-    if (delta === 1 && producto.stock <= 0) return
+    if (delta === 1 && producto.stock <= 0) {
+      mostrarToast('Has alcanzado el stock máximo disponible', 'warning')
+      return
+    }
 
     setProductos((productosActuales) =>
       productosActuales.map((item) =>
@@ -156,6 +193,7 @@ function App() {
     setCarrito((carritoActual) =>
       carritoActual.filter((item) => item.id !== productoId),
     )
+    mostrarToast('Producto eliminado del carrito', 'info')
   }
 
   function aplicarCupon(codigo) {
@@ -165,11 +203,13 @@ function App() {
     if (!descuento) return false
 
     setCuponAplicado({ codigo: normalizedCode, descuento })
+    mostrarToast('Cupón aplicado correctamente')
     return true
   }
 
   function quitarCupon() {
     setCuponAplicado(null)
+    mostrarToast('Cupón aplicado correctamente')
   }
 
   function handleSelectProduct(producto) {
@@ -186,15 +226,33 @@ function App() {
     } catch (error) {
       console.error('No se pudo limpiar la compra guardada.', error)
     }
+    mostrarToast('¡Pedido confirmado con éxito!')
   }
 
   const productoDelModal = productos.find(
     (producto) => producto.id === productoSeleccionado,
   )
-  const productosFiltrados =
-    categoriaActiva === 'Todas'
-      ? productos
-      : productos.filter((producto) => producto.categoria === categoriaActiva)
+  const terminoBusqueda = busqueda.trim().toLowerCase()
+  const productosFiltrados = productos
+    .filter((producto) => {
+      const coincideCategoria =
+        categoriaActiva === 'Todas' || producto.categoria === categoriaActiva
+      const coincideBusqueda =
+        !terminoBusqueda ||
+        `${producto.nombre} ${producto.descripcion}`
+          .toLowerCase()
+          .includes(terminoBusqueda)
+
+      return coincideCategoria && coincideBusqueda
+    })
+    .sort((productoA, productoB) => {
+      if (orden === 'precio-asc') return productoA.precio - productoB.precio
+      if (orden === 'precio-desc') return productoB.precio - productoA.precio
+      if (orden === 'disponibles') {
+        return Number(productoB.stock > 0) - Number(productoA.stock > 0)
+      }
+      return 0
+    })
 
   return (
     <div className="app-shell">
@@ -222,14 +280,51 @@ function App() {
               <p className="eyebrow">Explora la tienda</p>
               <h2>{categoriaActiva === 'Todas' ? 'Nuestros productos' : categoriaActiva}</h2>
             </div>
-            <span className="product-total">
-              {productosFiltrados.length} productos
+          </div>
+          <div className="catalog-toolbar">
+            <div className="search-field">
+              <label className="visually-hidden" htmlFor="product-search">
+                Buscar productos
+              </label>
+              <input
+                id="product-search"
+                type="text"
+                placeholder="Buscar productos..."
+                value={busqueda}
+                onChange={(event) => setBusqueda(event.target.value)}
+              />
+              {busqueda && (
+                <button
+                  className="clear-search"
+                  type="button"
+                  aria-label="Limpiar búsqueda"
+                  onClick={() => setBusqueda('')}
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+            <label className="sort-field">
+              <span>Ordenar por</span>
+              <select value={orden} onChange={(event) => setOrden(event.target.value)}>
+                <option value="defecto">Orden predeterminado</option>
+                <option value="precio-asc">Precio: menor a mayor</option>
+                <option value="precio-desc">Precio: mayor a menor</option>
+                <option value="disponibles">Disponibilidad</option>
+              </select>
+            </label>
+            <span className="product-total" aria-live="polite">
+              Mostrando {productosFiltrados.length} productos
             </span>
           </div>
           <ProductGrid
             productos={productosFiltrados}
             onAddToCart={agregarAlCarrito}
             onSelectProduct={handleSelectProduct}
+            onClearFilters={() => {
+              setBusqueda('')
+              setCategoriaActiva('Todas')
+            }}
           />
         </section>
       </main>
@@ -237,7 +332,6 @@ function App() {
         isOpen={carritoAbierto}
         onClose={() => setCarritoAbierto(false)}
         carrito={carrito}
-        productos={productos}
         cuponAplicado={cuponAplicado}
         onChangeQuantity={cambiarCantidad}
         onRemoveProduct={eliminarDelCarrito}
@@ -262,6 +356,7 @@ function App() {
           onCompletePurchase={completarCompra}
         />
       )}
+      <ToastContainer toasts={toasts} onClose={cerrarToast} />
     </div>
   )
 }
