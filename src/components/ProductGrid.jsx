@@ -3,22 +3,17 @@ import './ProductGrid.css'
 
 function ProductGrid({
   productos,
-<<<<<<< HEAD
-  onAddToCart,
-  onSelectProduct,
-  compararIds,
-  onToggleCompare,
-  paginaActual,
-  totalPaginas,
-  onChangePage,
-=======
   favoritos,
   categoriaActiva,
+  compararIds,
   onAddToCart,
   onSelectProduct,
   onToggleFavorite,
+  onToggleCompare,
   onClearFilters,
->>>>>>> 4265be3814e2ea42fd433bd8317d0756623de61b
+  paginaActual,
+  totalPaginas,
+  onChangePage,
 }) {
   if (productos.length === 0) {
     return (
@@ -36,16 +31,17 @@ function ProductGrid({
   }
 
   return (
-<<<<<<< HEAD
     <>
       <div className="product-grid">
         {productos.map((producto) => (
           <ProductCard
             key={producto.id}
             producto={producto}
+            esFavorito={favoritos.includes(producto.id)}
+            isCompared={compararIds.includes(producto.id)}
             onAddToCart={onAddToCart}
             onSelectProduct={onSelectProduct}
-            isCompared={compararIds.includes(producto.id)}
+            onToggleFavorite={onToggleFavorite}
             onToggleCompare={onToggleCompare}
             compareLimitReached={compararIds.length >= 3}
           />
@@ -81,20 +77,6 @@ function ProductGrid({
         </nav>
       )}
     </>
-=======
-    <div className="product-grid">
-      {productos.map((producto) => (
-        <ProductCard
-          key={producto.id}
-          producto={producto}
-          esFavorito={favoritos.includes(producto.id)}
-          onAddToCart={onAddToCart}
-          onSelectProduct={onSelectProduct}
-          onToggleFavorite={onToggleFavorite}
-        />
-      ))}
-    </div>
->>>>>>> 4265be3814e2ea42fd433bd8317d0756623de61b
   )
 }
 

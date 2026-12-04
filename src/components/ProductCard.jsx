@@ -8,18 +8,13 @@ const currencyFormatter = new Intl.NumberFormat('es-ES', {
 
 function ProductCard({
   producto,
-<<<<<<< HEAD
-  onAddToCart,
-  onSelectProduct,
-  isCompared,
-  onToggleCompare,
-  compareLimitReached,
-=======
   esFavorito,
+  isCompared,
   onAddToCart,
   onSelectProduct,
   onToggleFavorite,
->>>>>>> 4265be3814e2ea42fd433bd8317d0756623de61b
+  onToggleCompare,
+  compareLimitReached,
 }) {
   const agotado = producto.stock === 0
 

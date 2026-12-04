@@ -1,22 +1,14 @@
-<<<<<<< HEAD
 import { useEffect, useMemo, useRef, useState } from 'react'
-=======
-import { useEffect, useRef, useState } from 'react'
->>>>>>> 4265be3814e2ea42fd433bd8317d0756623de61b
 import Navbar from './components/Navbar.jsx'
 import ProductGrid from './components/ProductGrid.jsx'
 import CartDrawer from './components/CartDrawer.jsx'
 import ProductModal from './components/ProductModal.jsx'
 import CheckoutModal from './components/CheckoutModal.jsx'
-<<<<<<< HEAD
 import CompareModal from './components/CompareModal.jsx'
 import OrdersModal from './components/OrdersModal.jsx'
 import Footer from './components/Footer.jsx'
-import initialProducts from './data/products.js'
-=======
 import ToastContainer from './components/ToastContainer.jsx'
 import { products as initialProducts } from './data/products.js'
->>>>>>> 4265be3814e2ea42fd433bd8317d0756623de61b
 import './App.css'
 
 const PRODUCTOS_POR_PAGINA = 12
@@ -41,7 +33,7 @@ function getStoredStock() {
   }
 }
 
-function getStoredCart(storedStock) {
+function getStoredCart(storedStock = {}) {
   try {
     const storedCart = JSON.parse(localStorage.getItem('tienda_carrito') || '[]')
 
@@ -89,18 +81,6 @@ function getStoredOrders() {
   }
 }
 
-function getStoredCoupon() {
-  try {
-    const code = localStorage.getItem('tienda_cupon')
-    const discount = couponDiscounts.get(code)
-
-    return discount ? { codigo: code, descuento: discount } : null
-  } catch (error) {
-    console.error('No se pudo recuperar el cupón guardado.', error)
-    return null
-  }
-}
-
 function getStoredFavorites() {
   try {
     const storedFavorites = JSON.parse(
@@ -120,18 +100,27 @@ function getStoredFavorites() {
   }
 }
 
+function getStoredCoupon() {
+  try {
+    const code = localStorage.getItem('tienda_cupon')
+    const discount = couponDiscounts.get(code)
+
+    return discount ? { codigo: code, descuento: discount } : null
+  } catch (error) {
+    console.error('No se pudo recuperar el cupón guardado.', error)
+    return null
+  }
+}
+
 function App() {
-<<<<<<< HEAD
   const omitirPersistenciaStock = useRef(false)
   const omitirPersistenciaCarrito = useRef(false)
+  const omitirPersistenciaFavoritos = useRef(false)
+  const toastTimeouts = useRef(new Map())
   const [pedidos, setPedidos] = useState(getStoredOrders)
   const [carrito, setCarrito] = useState(() => getStoredCart(getStoredStock()))
-=======
-  const [carrito, setCarrito] = useState(getStoredCart)
   const [favoritos, setFavoritos] = useState(getStoredFavorites)
   const [toasts, setToasts] = useState([])
-  const toastTimeouts = useRef(new Map())
->>>>>>> 4265be3814e2ea42fd433bd8317d0756623de61b
   const [productos, setProductos] = useState(() => {
     const storedStock = getStoredStock()
     const reservedQuantities = new Map(
@@ -150,10 +139,7 @@ function App() {
   const [categoriaActiva, setCategoriaActiva] = useState('Todas')
   const [busqueda, setBusqueda] = useState('')
   const [orden, setOrden] = useState('defecto')
-<<<<<<< HEAD
   const [paginaActual, setPaginaActual] = useState(1)
-=======
->>>>>>> 4265be3814e2ea42fd433bd8317d0756623de61b
   const [carritoAbierto, setCarritoAbierto] = useState(false)
   const [productoSeleccionado, setProductoSeleccionado] = useState(null)
   const [checkoutAbierto, setCheckoutAbierto] = useState(false)
@@ -195,7 +181,6 @@ function App() {
   }, [cuponAplicado])
 
   useEffect(() => {
-<<<<<<< HEAD
     if (omitirPersistenciaStock.current) {
       omitirPersistenciaStock.current = false
       return
@@ -218,22 +203,12 @@ function App() {
     }
   }, [productos, carrito])
 
-  const categorias = useMemo(
-    () => ['Todas', ...new Set(productos.map((producto) => producto.categoria))],
-    [productos],
-  )
-  const conteosCategorias = useMemo(
-    () => {
-      const conteos = productos.reduce((resultado, producto) => {
-        resultado[producto.categoria] = (resultado[producto.categoria] || 0) + 1
-        return resultado
-      }, {})
-      conteos.Todas = productos.length
-      return conteos
-    },
-    [productos],
-  )
-=======
+  useEffect(() => {
+    if (omitirPersistenciaFavoritos.current) {
+      omitirPersistenciaFavoritos.current = false
+      return
+    }
+
     try {
       localStorage.setItem('tienda_favoritos', JSON.stringify(favoritos))
     } catch (error) {
@@ -241,19 +216,32 @@ function App() {
     }
   }, [favoritos])
 
-  const categorias = [...new Set(productos.map((producto) => producto.categoria))]
->>>>>>> 4265be3814e2ea42fd433bd8317d0756623de61b
+  const categorias = useMemo(
+    () => ['Todas', ...new Set(productos.map((producto) => producto.categoria))],
+    [productos],
+  )
+  const conteosCategorias = useMemo(() => {
+    const conteos = productos.reduce((resultado, producto) => {
+      resultado[producto.categoria] = (resultado[producto.categoria] || 0) + 1
+      return resultado
+    }, {})
+    conteos.Todas = productos.length
+    return conteos
+  }, [productos])
   const articulosEnCarrito = carrito.reduce(
     (total, producto) => total + producto.cantidad,
     0,
   )
   const productosFiltrados = useMemo(() => {
-    let resultado =
-      categoriaActiva === 'Todas'
-        ? productos
-        : productos.filter((producto) => producto.categoria === categoriaActiva)
-    const termino = busqueda.trim().toLocaleLowerCase('es')
+    let resultado = productos
 
+    if (categoriaActiva === 'Favoritos') {
+      resultado = productos.filter((producto) => favoritos.includes(producto.id))
+    } else if (categoriaActiva !== 'Todas') {
+      resultado = productos.filter((producto) => producto.categoria === categoriaActiva)
+    }
+
+    const termino = busqueda.trim().toLocaleLowerCase('es')
     if (termino) {
       resultado = resultado.filter(
         (producto) =>
@@ -272,12 +260,15 @@ function App() {
       return [...resultado].sort((a, b) => b.stock - a.stock)
     }
     return resultado
-  }, [productos, categoriaActiva, busqueda, orden])
+  }, [productos, favoritos, categoriaActiva, busqueda, orden])
   const totalPaginas = Math.ceil(productosFiltrados.length / PRODUCTOS_POR_PAGINA)
   const productosPagina = productosFiltrados.slice(
     (paginaActual - 1) * PRODUCTOS_POR_PAGINA,
     paginaActual * PRODUCTOS_POR_PAGINA,
   )
+  const productosComparar = compararIds
+    .map((id) => productos.find((producto) => producto.id === id))
+    .filter(Boolean)
 
   function cambiarCategoria(categoria) {
     setCategoriaActiva(categoria)
@@ -394,10 +385,11 @@ function App() {
 
   function quitarCupon() {
     setCuponAplicado(null)
-    mostrarToast('Cupón aplicado correctamente')
+    mostrarToast('Cupón eliminado', 'info')
   }
 
   function toggleFavorito(productoId) {
+    setPaginaActual(1)
     setFavoritos((favoritosActuales) =>
       favoritosActuales.includes(productoId)
         ? favoritosActuales.filter((id) => id !== productoId)
@@ -450,16 +442,20 @@ function App() {
     setCuponAplicado(null)
 
     try {
-      localStorage.setItem('tienda_stock', JSON.stringify(
-        Object.fromEntries(productos.map((producto) => [producto.id, producto.stock])),
-      ))
+      localStorage.setItem(
+        'tienda_stock',
+        JSON.stringify(
+          Object.fromEntries(productos.map((producto) => [producto.id, producto.stock])),
+        ),
+      )
       localStorage.setItem('tienda_pedidos', JSON.stringify(pedidosActualizados))
       localStorage.removeItem('tienda_carrito')
       localStorage.removeItem('tienda_cupon')
     } catch (error) {
       console.error('No se pudo guardar la compra confirmada.', error)
     }
-<<<<<<< HEAD
+
+    mostrarToast('¡Pedido confirmado con éxito!')
     return pedido
   }
 
@@ -469,19 +465,28 @@ function App() {
     }
 
     try {
-      ;['tienda_carrito', 'tienda_cupon', 'tienda_stock', 'tienda_pedidos'].forEach(
-        (clave) => localStorage.removeItem(clave),
-      )
+      ;[
+        'tienda_carrito',
+        'tienda_cupon',
+        'tienda_stock',
+        'tienda_pedidos',
+        'tienda_favoritos',
+      ].forEach((clave) => localStorage.removeItem(clave))
     } catch (error) {
       console.error('No se pudo borrar el estado guardado de la tienda.', error)
     }
 
     omitirPersistenciaStock.current = true
     omitirPersistenciaCarrito.current = true
+    omitirPersistenciaFavoritos.current = true
     setProductos(initialProducts)
     setCarrito([])
     setCuponAplicado(null)
     setPedidos([])
+    setFavoritos([])
+    setToasts([])
+    toastTimeouts.current.forEach((timeoutId) => clearTimeout(timeoutId))
+    toastTimeouts.current.clear()
     setCompararIds([])
     setCategoriaActiva('Todas')
     setBusqueda('')
@@ -492,44 +497,11 @@ function App() {
     setCheckoutAbierto(false)
     setComparadorAbierto(false)
     setPedidosAbiertos(false)
-=======
-    mostrarToast('¡Pedido confirmado con éxito!')
->>>>>>> 4265be3814e2ea42fd433bd8317d0756623de61b
   }
 
   const productoDelModal = productos.find(
     (producto) => producto.id === productoSeleccionado,
   )
-<<<<<<< HEAD
-  const productosComparar = compararIds
-    .map((id) => productos.find((producto) => producto.id === id))
-    .filter(Boolean)
-=======
-  const terminoBusqueda = busqueda.trim().toLowerCase()
-  const productosFiltrados = productos
-    .filter((producto) => {
-      const coincideCategoria =
-        categoriaActiva === 'Todas' ||
-        (categoriaActiva === 'Favoritos'
-          ? favoritos.includes(producto.id)
-          : producto.categoria === categoriaActiva)
-      const coincideBusqueda =
-        !terminoBusqueda ||
-        `${producto.nombre} ${producto.descripcion}`
-          .toLowerCase()
-          .includes(terminoBusqueda)
-
-      return coincideCategoria && coincideBusqueda
-    })
-    .sort((productoA, productoB) => {
-      if (orden === 'precio-asc') return productoA.precio - productoB.precio
-      if (orden === 'precio-desc') return productoB.precio - productoA.precio
-      if (orden === 'disponibles') {
-        return Number(productoB.stock > 0) - Number(productoA.stock > 0)
-      }
-      return 0
-    })
->>>>>>> 4265be3814e2ea42fd433bd8317d0756623de61b
 
   return (
     <div className="app-shell">
@@ -537,12 +509,8 @@ function App() {
         categorias={categorias}
         conteosCategorias={conteosCategorias}
         categoriaActiva={categoriaActiva}
-<<<<<<< HEAD
         onChangeCategory={cambiarCategoria}
-=======
-        onChangeCategory={setCategoriaActiva}
         favoriteCount={favoritos.length}
->>>>>>> 4265be3814e2ea42fd433bd8317d0756623de61b
         cartCount={articulosEnCarrito}
         onOpenCart={() => setCarritoAbierto(true)}
         orderCount={pedidos.length}
@@ -565,8 +533,10 @@ function App() {
               <p className="eyebrow">Explora la tienda</p>
               <h2>{categoriaActiva === 'Todas' ? 'Nuestros productos' : categoriaActiva}</h2>
             </div>
-<<<<<<< HEAD
-            <span className="product-total">Mostrando {productosFiltrados.length} productos{categoriaActiva !== 'Todas' ? ` en ${categoriaActiva}` : ''}</span>
+            <span className="product-total" aria-live="polite">
+              Mostrando {productosFiltrados.length} productos
+              {categoriaActiva !== 'Todas' ? ` en ${categoriaActiva}` : ''}
+            </span>
           </div>
           <div className="catalog-tools">
             <label className="search-field">
@@ -578,7 +548,11 @@ function App() {
                 onChange={(event) => cambiarBusqueda(event.target.value)}
               />
               {busqueda && (
-                <button type="button" onClick={() => cambiarBusqueda('')} aria-label="Limpiar búsqueda">
+                <button
+                  type="button"
+                  onClick={() => cambiarBusqueda('')}
+                  aria-label="Limpiar búsqueda"
+                >
                   ✕
                 </button>
               )}
@@ -595,63 +569,20 @@ function App() {
           </div>
           <ProductGrid
             productos={productosPagina}
-            onAddToCart={agregarAlCarrito}
-            onSelectProduct={handleSelectProduct}
-            compararIds={compararIds}
-            onToggleCompare={toggleComparar}
-            paginaActual={paginaActual}
-            totalPaginas={totalPaginas}
-            onChangePage={setPaginaActual}
-=======
-          </div>
-          <div className="catalog-toolbar">
-            <div className="search-field">
-              <label className="visually-hidden" htmlFor="product-search">
-                Buscar productos
-              </label>
-              <input
-                id="product-search"
-                type="text"
-                placeholder="Buscar productos..."
-                value={busqueda}
-                onChange={(event) => setBusqueda(event.target.value)}
-              />
-              {busqueda && (
-                <button
-                  className="clear-search"
-                  type="button"
-                  aria-label="Limpiar búsqueda"
-                  onClick={() => setBusqueda('')}
-                >
-                  ✕
-                </button>
-              )}
-            </div>
-            <label className="sort-field">
-              <span>Ordenar por</span>
-              <select value={orden} onChange={(event) => setOrden(event.target.value)}>
-                <option value="defecto">Orden predeterminado</option>
-                <option value="precio-asc">Precio: menor a mayor</option>
-                <option value="precio-desc">Precio: mayor a menor</option>
-                <option value="disponibles">Disponibilidad</option>
-              </select>
-            </label>
-            <span className="product-total" aria-live="polite">
-              Mostrando {productosFiltrados.length} productos
-            </span>
-          </div>
-          <ProductGrid
-            productos={productosFiltrados}
             favoritos={favoritos}
             categoriaActiva={categoriaActiva}
+            compararIds={compararIds}
             onAddToCart={agregarAlCarrito}
             onSelectProduct={handleSelectProduct}
             onToggleFavorite={toggleFavorito}
+            onToggleCompare={toggleComparar}
             onClearFilters={() => {
-              setBusqueda('')
-              setCategoriaActiva('Todas')
+              cambiarBusqueda('')
+              cambiarCategoria('Todas')
             }}
->>>>>>> 4265be3814e2ea42fd433bd8317d0756623de61b
+            paginaActual={paginaActual}
+            totalPaginas={totalPaginas}
+            onChangePage={setPaginaActual}
           />
         </section>
       </main>
@@ -686,7 +617,6 @@ function App() {
           onCompletePurchase={completarCompra}
         />
       )}
-<<<<<<< HEAD
       {compararIds.length > 0 && (
         <aside className="compare-bar" aria-label="Productos seleccionados para comparar">
           <div className="compare-bar-items">
@@ -706,7 +636,9 @@ function App() {
             ))}
           </div>
           <div className="compare-bar-actions">
-            <button type="button" className="compare-clear" onClick={limpiarComparacion}>Limpiar</button>
+            <button type="button" className="compare-clear" onClick={limpiarComparacion}>
+              Limpiar
+            </button>
             <button
               type="button"
               className="compare-open"
@@ -730,9 +662,7 @@ function App() {
         pedidos={pedidos}
         onClose={() => setPedidosAbiertos(false)}
       />
-=======
       <ToastContainer toasts={toasts} onClose={cerrarToast} />
->>>>>>> 4265be3814e2ea42fd433bd8317d0756623de61b
     </div>
   )
 }
