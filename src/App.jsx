@@ -5,7 +5,7 @@ import CartDrawer from './components/CartDrawer.jsx'
 import ProductModal from './components/ProductModal.jsx'
 import CheckoutModal from './components/CheckoutModal.jsx'
 import ToastContainer from './components/ToastContainer.jsx'
-import initialProducts from './data/products.js'
+import { products as initialProducts } from './data/products.js'
 import './App.css'
 
 const couponDiscounts = new Map([

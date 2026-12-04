@@ -51,7 +51,15 @@ function ProductModal({
         >
           ✕
         </button>
-        <img className="product-modal-image" src={producto.imagen} alt={producto.nombre} />
+        <img
+          className="product-modal-image"
+          src={producto.imagen}
+          alt={producto.nombre}
+          onError={(event) => {
+            event.currentTarget.onerror = null
+            event.currentTarget.src = '/product-placeholder.svg'
+          }}
+        />
         <div className="product-modal-content">
           <span className="product-modal-category">{producto.categoria}</span>
           <div className="product-modal-title-row">

@@ -23,6 +23,10 @@ function ProductCard({
           src={producto.imagen}
           alt={producto.nombre}
           loading="lazy"
+          onError={(event) => {
+            event.currentTarget.onerror = null
+            event.currentTarget.src = '/product-placeholder.svg'
+          }}
         />
         <span className="product-category">{producto.categoria}</span>
         <button

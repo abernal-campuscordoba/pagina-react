@@ -94,7 +94,15 @@ function CartDrawer({
             <div className="cart-items">
               {carrito.map((item) => (
                 <article className="cart-item" key={item.id}>
-                  <img className="cart-item-image" src={item.imagen} alt="" />
+                  <img
+                    className="cart-item-image"
+                    src={item.imagen}
+                    alt=""
+                    onError={(event) => {
+                      event.currentTarget.onerror = null
+                      event.currentTarget.src = '/product-placeholder.svg'
+                    }}
+                  />
                   <div className="cart-item-details">
                     <div className="cart-item-heading">
                       <h3>{item.nombre}</h3>
