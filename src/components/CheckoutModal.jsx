@@ -42,9 +42,25 @@ function CheckoutModal({
     event.preventDefault()
     const formData = new FormData(event.currentTarget)
     const nombre = formData.get('nombre').trim()
+    const direccion = formData.get('direccion').trim()
+    const numeroPedido = createOrderNumber()
 
+    const pedido = onCompletePurchase({
+      numeroPedido,
+      nombre,
+      direccion,
+      articulos: carrito.map((item) => ({
+        id: item.id,
+        nombre: item.nombre,
+        cantidad: item.cantidad,
+        precio: item.precio,
+      })),
+      subtotal,
+      descuento,
+      total,
+    })
     setConfirmacion({
-      numeroPedido: createOrderNumber(),
+      numeroPedido: pedido.id,
       nombre,
       articulos: carrito.map((item) => ({
         id: item.id,
@@ -56,7 +72,6 @@ function CheckoutModal({
       descuento,
       total,
     })
-    onCompletePurchase()
   }
 
   if (!isOpen) return null

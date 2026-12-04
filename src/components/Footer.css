@@ -1,0 +1,33 @@
+.site-footer {
+  display: flex;
+  width: min(1200px, calc(100% - 64px));
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 auto;
+  padding: 20px 0 28px;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-muted);
+  font-size: 0.76rem;
+}
+
+.site-footer button {
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+  font-size: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.site-footer button:hover {
+  color: var(--color-accent);
+}
+
+@media (max-width: 520px) {
+  .site-footer {
+    width: calc(100% - 36px);
+  }
+}

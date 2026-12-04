@@ -1,6 +1,15 @@
 import './Navbar.css'
 
-function Navbar({ categorias, categoriaActiva, onChangeCategory, cartCount, onOpenCart }) {
+function Navbar({
+  categorias,
+  conteosCategorias,
+  categoriaActiva,
+  onChangeCategory,
+  cartCount,
+  onOpenCart,
+  orderCount,
+  onOpenOrders,
+}) {
   return (
     <header className="site-header">
       <div className="navbar">
@@ -12,14 +21,6 @@ function Navbar({ categorias, categoriaActiva, onChangeCategory, cartCount, onOp
         </a>
 
         <nav className="category-nav" aria-label="Filtrar por categoría">
-          <button
-            className={`category-link ${categoriaActiva === 'Todas' ? 'is-active' : ''}`}
-            type="button"
-            onClick={() => onChangeCategory('Todas')}
-            aria-pressed={categoriaActiva === 'Todas'}
-          >
-            Todas
-          </button>
           {categorias.map((categoria) => (
             <button
               className={`category-link ${categoriaActiva === categoria ? 'is-active' : ''}`}
@@ -28,11 +29,15 @@ function Navbar({ categorias, categoriaActiva, onChangeCategory, cartCount, onOp
               onClick={() => onChangeCategory(categoria)}
               aria-pressed={categoriaActiva === categoria}
             >
-              {categoria}
+              {categoria} ({conteosCategorias[categoria] || 0})
             </button>
           ))}
         </nav>
 
+        <div className="navbar-actions">
+          <button className="orders-button" type="button" onClick={onOpenOrders}>
+            Mis pedidos <span>{orderCount}</span>
+          </button>
         <button
           className="cart-button"
           type="button"
@@ -60,6 +65,7 @@ function Navbar({ categorias, categoriaActiva, onChangeCategory, cartCount, onOp
             {cartCount}
           </span>
         </button>
+        </div>
       </div>
     </header>
   )

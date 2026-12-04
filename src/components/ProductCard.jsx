@@ -5,7 +5,14 @@ const currencyFormatter = new Intl.NumberFormat('es-ES', {
   currency: 'EUR',
 })
 
-function ProductCard({ producto, onAddToCart, onSelectProduct }) {
+function ProductCard({
+  producto,
+  onAddToCart,
+  onSelectProduct,
+  isCompared,
+  onToggleCompare,
+  compareLimitReached,
+}) {
   const agotado = producto.stock === 0
 
   return (
@@ -27,6 +34,15 @@ function ProductCard({ producto, onAddToCart, onSelectProduct }) {
         <p className={`product-stock ${agotado ? 'is-out-of-stock' : ''}`}>
           {agotado ? 'Agotado' : `Quedan ${producto.stock} unidades`}
         </p>
+        <button
+          className={`compare-toggle ${isCompared ? 'is-selected' : ''}`}
+          type="button"
+          onClick={() => onToggleCompare(producto.id)}
+          disabled={!isCompared && compareLimitReached}
+          aria-pressed={isCompared}
+        >
+          {isCompared ? '✓ Comparando' : 'Comparar'}
+        </button>
         <div className="product-actions">
           <button
             className="details-button"

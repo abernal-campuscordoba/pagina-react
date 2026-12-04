@@ -1,18 +1,38 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Navbar from './components/Navbar.jsx'
 import ProductGrid from './components/ProductGrid.jsx'
 import CartDrawer from './components/CartDrawer.jsx'
 import ProductModal from './components/ProductModal.jsx'
 import CheckoutModal from './components/CheckoutModal.jsx'
+import CompareModal from './components/CompareModal.jsx'
+import OrdersModal from './components/OrdersModal.jsx'
+import Footer from './components/Footer.jsx'
 import initialProducts from './data/products.js'
 import './App.css'
 
+const PRODUCTOS_POR_PAGINA = 12
+const MAX_PRODUCTOS_COMPARAR = 3
 const couponDiscounts = new Map([
   ['DESCUENTO10', 10],
   ['PROMO20', 20],
 ])
 
-function getStoredCart() {
+function getStoredStock() {
+  try {
+    const storedStock = JSON.parse(localStorage.getItem('tienda_stock') || '{}')
+
+    if (!storedStock || typeof storedStock !== 'object' || Array.isArray(storedStock)) {
+      return {}
+    }
+
+    return storedStock
+  } catch (error) {
+    console.error('No se pudo recuperar el inventario guardado.', error)
+    return {}
+  }
+}
+
+function getStoredCart(storedStock) {
   try {
     const storedCart = JSON.parse(localStorage.getItem('tienda_carrito') || '[]')
 
@@ -22,20 +42,40 @@ function getStoredCart() {
     storedCart.forEach((item) => {
       const product = initialProducts.find((candidate) => candidate.id === item.id)
       const quantity = Number(item.cantidad)
+      const availableStock = storedStock[product?.id] ?? product?.stock
 
-      if (product && Number.isInteger(quantity) && quantity > 0) {
+      if (
+        product &&
+        Number.isInteger(quantity) &&
+        quantity > 0 &&
+        Number.isInteger(availableStock) &&
+        availableStock > 0
+      ) {
         quantities.set(
           product.id,
-          Math.min(product.stock, (quantities.get(product.id) || 0) + quantity),
+          Math.min(availableStock, (quantities.get(product.id) || 0) + quantity),
         )
       }
     })
 
     return initialProducts
       .filter((product) => quantities.has(product.id))
-      .map((product) => ({ ...product, cantidad: quantities.get(product.id) }))
+      .map((product) => ({
+        ...product,
+        cantidad: quantities.get(product.id),
+      }))
   } catch (error) {
     console.error('No se pudo recuperar el carrito guardado.', error)
+    return []
+  }
+}
+
+function getStoredOrders() {
+  try {
+    const storedOrders = JSON.parse(localStorage.getItem('tienda_pedidos') || '[]')
+    return Array.isArray(storedOrders) ? storedOrders : []
+  } catch (error) {
+    console.error('No se pudo recuperar el historial de pedidos.', error)
     return []
   }
 }
@@ -53,24 +93,42 @@ function getStoredCoupon() {
 }
 
 function App() {
-  const [carrito, setCarrito] = useState(getStoredCart)
+  const omitirPersistenciaStock = useRef(false)
+  const omitirPersistenciaCarrito = useRef(false)
+  const [pedidos, setPedidos] = useState(getStoredOrders)
+  const [carrito, setCarrito] = useState(() => getStoredCart(getStoredStock()))
   const [productos, setProductos] = useState(() => {
+    const storedStock = getStoredStock()
     const reservedQuantities = new Map(
-      carrito.map((item) => [item.id, item.cantidad]),
+      getStoredCart(storedStock).map((item) => [item.id, item.cantidad]),
     )
 
     return initialProducts.map((producto) => ({
       ...producto,
-      stock: producto.stock - (reservedQuantities.get(producto.id) || 0),
+      stock:
+        (Number.isInteger(storedStock[producto.id])
+          ? Math.max(0, storedStock[producto.id])
+          : producto.stock) - (reservedQuantities.get(producto.id) || 0),
     }))
   })
   const [cuponAplicado, setCuponAplicado] = useState(getStoredCoupon)
   const [categoriaActiva, setCategoriaActiva] = useState('Todas')
+  const [busqueda, setBusqueda] = useState('')
+  const [orden, setOrden] = useState('defecto')
+  const [paginaActual, setPaginaActual] = useState(1)
   const [carritoAbierto, setCarritoAbierto] = useState(false)
   const [productoSeleccionado, setProductoSeleccionado] = useState(null)
   const [checkoutAbierto, setCheckoutAbierto] = useState(false)
+  const [compararIds, setCompararIds] = useState([])
+  const [comparadorAbierto, setComparadorAbierto] = useState(false)
+  const [pedidosAbiertos, setPedidosAbiertos] = useState(false)
 
   useEffect(() => {
+    if (omitirPersistenciaCarrito.current) {
+      omitirPersistenciaCarrito.current = false
+      return
+    }
+
     try {
       localStorage.setItem('tienda_carrito', JSON.stringify(carrito))
     } catch (error) {
@@ -90,11 +148,94 @@ function App() {
     }
   }, [cuponAplicado])
 
-  const categorias = [...new Set(productos.map((producto) => producto.categoria))]
+  useEffect(() => {
+    if (omitirPersistenciaStock.current) {
+      omitirPersistenciaStock.current = false
+      return
+    }
+
+    const cantidadesReservadas = new Map(
+      carrito.map((item) => [item.id, item.cantidad]),
+    )
+    const stockFisico = Object.fromEntries(
+      productos.map((producto) => [
+        producto.id,
+        producto.stock + (cantidadesReservadas.get(producto.id) || 0),
+      ]),
+    )
+
+    try {
+      localStorage.setItem('tienda_stock', JSON.stringify(stockFisico))
+    } catch (error) {
+      console.error('No se pudo guardar el inventario.', error)
+    }
+  }, [productos, carrito])
+
+  const categorias = useMemo(
+    () => ['Todas', ...new Set(productos.map((producto) => producto.categoria))],
+    [productos],
+  )
+  const conteosCategorias = useMemo(
+    () => {
+      const conteos = productos.reduce((resultado, producto) => {
+        resultado[producto.categoria] = (resultado[producto.categoria] || 0) + 1
+        return resultado
+      }, {})
+      conteos.Todas = productos.length
+      return conteos
+    },
+    [productos],
+  )
   const articulosEnCarrito = carrito.reduce(
     (total, producto) => total + producto.cantidad,
     0,
   )
+  const productosFiltrados = useMemo(() => {
+    let resultado =
+      categoriaActiva === 'Todas'
+        ? productos
+        : productos.filter((producto) => producto.categoria === categoriaActiva)
+    const termino = busqueda.trim().toLocaleLowerCase('es')
+
+    if (termino) {
+      resultado = resultado.filter(
+        (producto) =>
+          producto.nombre.toLocaleLowerCase('es').includes(termino) ||
+          producto.descripcion.toLocaleLowerCase('es').includes(termino),
+      )
+    }
+
+    if (orden === 'precio-asc') {
+      return [...resultado].sort((a, b) => a.precio - b.precio)
+    }
+    if (orden === 'precio-desc') {
+      return [...resultado].sort((a, b) => b.precio - a.precio)
+    }
+    if (orden === 'disponibles') {
+      return [...resultado].sort((a, b) => b.stock - a.stock)
+    }
+    return resultado
+  }, [productos, categoriaActiva, busqueda, orden])
+  const totalPaginas = Math.ceil(productosFiltrados.length / PRODUCTOS_POR_PAGINA)
+  const productosPagina = productosFiltrados.slice(
+    (paginaActual - 1) * PRODUCTOS_POR_PAGINA,
+    paginaActual * PRODUCTOS_POR_PAGINA,
+  )
+
+  function cambiarCategoria(categoria) {
+    setCategoriaActiva(categoria)
+    setPaginaActual(1)
+  }
+
+  function cambiarBusqueda(valor) {
+    setBusqueda(valor)
+    setPaginaActual(1)
+  }
+
+  function cambiarOrden(nuevoOrden) {
+    setOrden(nuevoOrden)
+    setPaginaActual(1)
+  }
 
   function agregarAlCarrito(producto) {
     const productoDisponible = productos.find((item) => item.id === producto.id)
@@ -172,38 +313,112 @@ function App() {
     setCuponAplicado(null)
   }
 
+  function toggleComparar(productoId) {
+    setCompararIds((idsActuales) => {
+      if (idsActuales.includes(productoId)) {
+        return idsActuales.filter((id) => id !== productoId)
+      }
+      if (idsActuales.length >= MAX_PRODUCTOS_COMPARAR) return idsActuales
+      return [...idsActuales, productoId]
+    })
+  }
+
+  function quitarDeComparacion(productoId) {
+    if (compararIds.length <= 2) setComparadorAbierto(false)
+    toggleComparar(productoId)
+  }
+
+  function limpiarComparacion() {
+    setCompararIds([])
+    setComparadorAbierto(false)
+  }
+
   function handleSelectProduct(producto) {
     setProductoSeleccionado(producto.id)
   }
 
-  function completarCompra() {
+  function completarCompra(datosCliente) {
+    const pedido = {
+      id: datosCliente.numeroPedido,
+      fecha: new Intl.DateTimeFormat('es-ES', {
+        dateStyle: 'long',
+        timeStyle: 'short',
+      }).format(new Date()),
+      cliente: {
+        nombre: datosCliente.nombre,
+        direccion: datosCliente.direccion,
+      },
+      articulos: datosCliente.articulos,
+      descuento: datosCliente.descuento,
+      total: datosCliente.total,
+    }
+    const pedidosActualizados = [pedido, ...pedidos]
+    setPedidos(pedidosActualizados)
     setCarrito([])
     setCuponAplicado(null)
 
     try {
+      localStorage.setItem('tienda_stock', JSON.stringify(
+        Object.fromEntries(productos.map((producto) => [producto.id, producto.stock])),
+      ))
+      localStorage.setItem('tienda_pedidos', JSON.stringify(pedidosActualizados))
       localStorage.removeItem('tienda_carrito')
       localStorage.removeItem('tienda_cupon')
     } catch (error) {
-      console.error('No se pudo limpiar la compra guardada.', error)
+      console.error('No se pudo guardar la compra confirmada.', error)
     }
+    return pedido
+  }
+
+  function restaurarTienda() {
+    if (!window.confirm('¿Quieres restaurar la tienda demo? Se borrarán carrito, stock y pedidos guardados.')) {
+      return
+    }
+
+    try {
+      ;['tienda_carrito', 'tienda_cupon', 'tienda_stock', 'tienda_pedidos'].forEach(
+        (clave) => localStorage.removeItem(clave),
+      )
+    } catch (error) {
+      console.error('No se pudo borrar el estado guardado de la tienda.', error)
+    }
+
+    omitirPersistenciaStock.current = true
+    omitirPersistenciaCarrito.current = true
+    setProductos(initialProducts)
+    setCarrito([])
+    setCuponAplicado(null)
+    setPedidos([])
+    setCompararIds([])
+    setCategoriaActiva('Todas')
+    setBusqueda('')
+    setOrden('defecto')
+    setPaginaActual(1)
+    setProductoSeleccionado(null)
+    setCarritoAbierto(false)
+    setCheckoutAbierto(false)
+    setComparadorAbierto(false)
+    setPedidosAbiertos(false)
   }
 
   const productoDelModal = productos.find(
     (producto) => producto.id === productoSeleccionado,
   )
-  const productosFiltrados =
-    categoriaActiva === 'Todas'
-      ? productos
-      : productos.filter((producto) => producto.categoria === categoriaActiva)
+  const productosComparar = compararIds
+    .map((id) => productos.find((producto) => producto.id === id))
+    .filter(Boolean)
 
   return (
     <div className="app-shell">
       <Navbar
         categorias={categorias}
+        conteosCategorias={conteosCategorias}
         categoriaActiva={categoriaActiva}
-        onChangeCategory={setCategoriaActiva}
+        onChangeCategory={cambiarCategoria}
         cartCount={articulosEnCarrito}
         onOpenCart={() => setCarritoAbierto(true)}
+        orderCount={pedidos.length}
+        onOpenOrders={() => setPedidosAbiertos(true)}
       />
 
       <main className="store-content">
@@ -222,17 +437,46 @@ function App() {
               <p className="eyebrow">Explora la tienda</p>
               <h2>{categoriaActiva === 'Todas' ? 'Nuestros productos' : categoriaActiva}</h2>
             </div>
-            <span className="product-total">
-              {productosFiltrados.length} productos
-            </span>
+            <span className="product-total">Mostrando {productosFiltrados.length} productos{categoriaActiva !== 'Todas' ? ` en ${categoriaActiva}` : ''}</span>
+          </div>
+          <div className="catalog-tools">
+            <label className="search-field">
+              <span className="visually-hidden">Buscar productos</span>
+              <input
+                type="search"
+                placeholder="Buscar productos..."
+                value={busqueda}
+                onChange={(event) => cambiarBusqueda(event.target.value)}
+              />
+              {busqueda && (
+                <button type="button" onClick={() => cambiarBusqueda('')} aria-label="Limpiar búsqueda">
+                  ✕
+                </button>
+              )}
+            </label>
+            <label className="sort-field">
+              <span>Ordenar:</span>
+              <select value={orden} onChange={(event) => cambiarOrden(event.target.value)}>
+                <option value="defecto">Por defecto</option>
+                <option value="precio-asc">Precio: menor a mayor</option>
+                <option value="precio-desc">Precio: mayor a menor</option>
+                <option value="disponibles">Más disponibles</option>
+              </select>
+            </label>
           </div>
           <ProductGrid
-            productos={productosFiltrados}
+            productos={productosPagina}
             onAddToCart={agregarAlCarrito}
             onSelectProduct={handleSelectProduct}
+            compararIds={compararIds}
+            onToggleCompare={toggleComparar}
+            paginaActual={paginaActual}
+            totalPaginas={totalPaginas}
+            onChangePage={setPaginaActual}
           />
         </section>
       </main>
+      <Footer onRestore={restaurarTienda} />
       <CartDrawer
         isOpen={carritoAbierto}
         onClose={() => setCarritoAbierto(false)}
@@ -262,6 +506,49 @@ function App() {
           onCompletePurchase={completarCompra}
         />
       )}
+      {compararIds.length > 0 && (
+        <aside className="compare-bar" aria-label="Productos seleccionados para comparar">
+          <div className="compare-bar-items">
+            <strong>{compararIds.length}/3</strong>
+            {productosComparar.map((producto) => (
+              <button
+                className="compare-bar-product"
+                type="button"
+                key={producto.id}
+                onClick={() => quitarDeComparacion(producto.id)}
+                aria-label={`Quitar ${producto.nombre} de comparación`}
+              >
+                <img src={producto.imagen} alt="" />
+                <span>{producto.nombre}</span>
+                <span aria-hidden="true">×</span>
+              </button>
+            ))}
+          </div>
+          <div className="compare-bar-actions">
+            <button type="button" className="compare-clear" onClick={limpiarComparacion}>Limpiar</button>
+            <button
+              type="button"
+              className="compare-open"
+              onClick={() => setComparadorAbierto(true)}
+              disabled={compararIds.length < 2}
+            >
+              Comparar ahora
+            </button>
+          </div>
+        </aside>
+      )}
+      <CompareModal
+        isOpen={comparadorAbierto}
+        productos={productosComparar}
+        onClose={() => setComparadorAbierto(false)}
+        onRemoveProduct={quitarDeComparacion}
+        onAddToCart={agregarAlCarrito}
+      />
+      <OrdersModal
+        isOpen={pedidosAbiertos}
+        pedidos={pedidos}
+        onClose={() => setPedidosAbiertos(false)}
+      />
     </div>
   )
 }
